@@ -7,7 +7,7 @@
 <meta name="description" content="星空を旅する宇宙タイピング。ローマ字の打ち方は自由、shiでもsiでも、nnでもnでも。">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--ink:#e8ecff;--dim:#8b93b8;--accent:#7dd3fc;--accent2:#c4b5fd;--gold:#fcd34d;--bad:#fb7185;--panel:rgba(13,17,38,.72);--line:rgba(148,163,255,.22)}
+:root{--ink:#e8ecff;--dim:#8b93b8;--accent:#7dd3fc;--accent2:#c4b5fd;--gold:#fcd34d;--bad:#fb7185;--panel:rgba(10,13,32,.55);--line:rgba(148,163,255,.22)}
 html,body{min-height:100%}
 body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;background:#05060f;color:var(--ink);overflow-x:hidden}
 #stars{position:fixed;inset:0;z-index:0}
@@ -15,7 +15,7 @@ body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif
 header{text-align:center;margin-bottom:18px}
 h1{font-size:clamp(30px,6vw,46px);letter-spacing:.14em;font-weight:800;background:linear-gradient(90deg,#bae6fd,#e0e7ff,#ddd6fe);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{color:var(--dim);font-size:13px;margin-top:6px;letter-spacing:.08em}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(8px);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(10px) saturate(1.2);text-shadow:0 1px 8px rgba(0,0,0,.65);box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:14px}
 .stat{flex:1;min-width:92px;text-align:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 4px}
 .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
@@ -31,8 +31,8 @@ h1{font-size:clamp(30px,6vw,46px);letter-spacing:.14em;font-weight:800;backgroun
 #roma .rest{color:#5b6285}
 #roma.shake{animation:shake .22s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-#scene{width:100%;height:170px;border-radius:14px;border:1px solid var(--line);display:block;margin-bottom:14px;background:#070a1c}
-#journey{text-align:center;font-size:12.5px;color:var(--accent2);letter-spacing:.14em;margin-bottom:8px;min-height:1.5em}
+#scene{width:100%;height:230px;border-radius:14px;border:1px solid var(--line);display:block;margin-bottom:14px;background:#070a1c}
+#journey{text-align:center;font-size:14px;font-weight:700;color:var(--accent2);letter-spacing:.14em;margin-bottom:8px;min-height:1.5em}
 #journey b{color:var(--gold);font-weight:700}
 #combo{text-align:center;height:26px;font-weight:800;color:var(--gold);letter-spacing:.1em}
 #keyboard{margin-top:16px;display:flex;flex-direction:column;gap:6px;align-items:center;user-select:none}
@@ -63,16 +63,10 @@ th{color:var(--dim);font-size:11px;letter-spacing:.12em}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.me td{color:var(--gold);font-weight:700}
 h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin:22px 0 6px}
-#planet{position:fixed;right:-130px;top:6%;width:340px;height:340px;border-radius:50%;z-index:0;pointer-events:none;
-background:radial-gradient(circle at 32% 30%,#c7d2fe 0%,#818cf8 34%,#4338ca 62%,#1e1b4b 100%);
-box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);opacity:.55;transition:filter 1.2s ease,transform 1.2s ease}
-#planet::after{content:"";position:absolute;left:-24%;right:-24%;top:56%;height:34px;border:3px solid rgba(196,181,253,.5);border-top-color:transparent;border-radius:50%;transform:rotate(-14deg)}
-@media(max-width:640px){#planet{width:200px;height:200px;right:-90px}}
 </style>
 </head>
 <body>
 <canvas id="stars"></canvas>
-<div id="planet"></div>
 <div class="wrap">
 <header>
 <h1>指先コンパス</h1>
@@ -549,7 +543,6 @@ function start(){
   $("result").classList.add("hidden"); $("game").classList.remove("hidden");
   correct=miss=combo=maxCombo=score=sentencesDone=0; queue=[]; submitted=false;
   journeyHue=0; bgEnergy=0; clearFlash=0; warp=0; journeyProgress=0; prevScene=null; sceneParticles.length=0; ripples.length=0; updateJourneyLog();
-  const pl0=document.getElementById("planet"); pl0.style.filter=""; pl0.style.transform=""; pl0.style.opacity=".55";
   boardDiff=diff; syncBoardButtons();
   $("submit-note").textContent=""; $("submit-score").disabled=false;
   playing=true; startAt=performance.now(); lastTickSec=99;
@@ -709,7 +702,7 @@ function glowOrb(c,x,y,r,hue,alpha){
 const sceneParticles=[], ripples=[];
 function celebrateClear(){
   /* 文クリアごとに背景が育つ: 色相が進み、星が瞬き、流れ星と粒子が走る */
-  journeyHue=(journeyHue+36)%360; warp=1; updateJourneyLog();
+  journeyHue=(journeyHue+36)%360; warp=1.6; updateJourneyLog();
   bgEnergy=Math.min(1,bgEnergy+.55);
   clearFlash=1;
   spawnMeteor(); if(combo>=40) spawnMeteor();
@@ -719,16 +712,6 @@ function celebrateClear(){
     const a=Math.random()*Math.PI*2, v=1+Math.random()*4.2;
     sceneParticles.push({x:W/2+(Math.random()-.5)*220,y:H/2+(Math.random()-.5)*40,
       vx:Math.cos(a)*v,vy:Math.sin(a)*v*.55-.6,life:1,r:1+Math.random()*2.6,hue:170+journeyHue+Math.random()*90});
-  }
-  const planet=document.getElementById("planet");
-  planet.style.filter=`hue-rotate(${journeyHue}deg) brightness(${1+Math.min(.5,sentencesDone*.05)})`;
-  if(sentencesDone<8){ /* 惑星がどんどん近づいて大きくなる */
-    planet.style.opacity=.55+sentencesDone*.05;
-    planet.style.transform=`translate(${-sentencesDone*22}px,${Math.sin(sentencesDone)*22}px) scale(${1+sentencesDone*.07})`;
-  }else{ /* 通り過ぎて遠ざかり、銀河・ブラックホールへ */
-    const k=Math.min(1,(sentencesDone-8)/8);
-    planet.style.opacity=.95-k*.75;
-    planet.style.transform=`translate(${-176-k*260}px,${-k*120}px) scale(${1.56-k*.9})`;
   }
 }
 
@@ -824,13 +807,13 @@ function drawScene(t){
   const rand=rng(sceneSeed);
   const hueBase=200+rand()*90+journeyHue;
   const bg=c.createLinearGradient(0,0,W,H);
-  bg.addColorStop(0,`hsl(${hueBase+40},72%,11%)`);bg.addColorStop(.55,`hsl(${hueBase},68%,17%)`);bg.addColorStop(1,`hsl(${hueBase-50},75%,8%)`);
+  bg.addColorStop(0,`hsl(${hueBase+40},72%,7%)`);bg.addColorStop(.55,`hsl(${hueBase},68%,11%)`);bg.addColorStop(1,`hsl(${hueBase-50},75%,5%)`);
   c.globalAlpha=1;c.fillStyle=bg;c.fillRect(0,0,W,H);
   /* 星雲の雲 */
   for(let i=0;i<7;i++){
     const x=rand()*W,y=rand()*H,r=120+rand()*260,hue=hueBase+(rand()*70-35);
     const g=c.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,`hsla(${hue},85%,60%,${.16*sceneFade})`);g.addColorStop(1,"hsla(0,0%,0%,0)");
+    g.addColorStop(0,`hsla(${hue},85%,60%,${.10*sceneFade})`);g.addColorStop(1,"hsla(0,0%,0%,0)");
     c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   }
   /* 星屑 */
@@ -840,8 +823,12 @@ function drawScene(t){
     c.globalAlpha=tw*sceneFade;c.fillStyle="#e0f2fe";
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   }
-  drawJourney(c,W,H,t,hueBase);
+  /* 背景天体は全画面キャンバス側で描く。シーン帯はお題イラスト専用 */
   c.globalAlpha=sceneFade;
+  const back=c.createRadialGradient(W*.5,H*.52,0,W*.5,H*.52,W*.42);
+  back.addColorStop(0,`hsla(${hueBase+30},90%,72%,.34)`);back.addColorStop(1,"hsla(0,0%,0%,0)");
+  c.fillStyle=back;c.fillRect(0,0,W,H);
+  c.save(); c.translate(W*.5,H*.52); c.scale(1.45,1.45); c.translate(-W*.5,-H*.52);
   const cx=W*.5,cy=H*.54;
   if(sceneType==="ringed"||sceneType==="earth"||sceneType==="orbit"){
     glowOrb(c,cx,cy,74,sceneType==="earth"?205:hueBase,1);
@@ -951,13 +938,13 @@ function drawScene(t){
     c.lineTo(W,H);c.fill();
   }else if(sceneType==="cat"){
     glowOrb(c,W*.78,H*.3,44,48,.9);
-    c.fillStyle="rgba(8,10,28,.95)";
+    c.fillStyle="rgba(26,31,70,.97)";
     c.beginPath();c.ellipse(cx,cy+58,120,26,0,0,Math.PI*2);c.fill(); /* 窓辺 */
     c.beginPath();c.ellipse(cx,cy+34,58,34,0,0,Math.PI*2);c.fill();  /* 丸まった体 */
     c.beginPath();c.arc(cx+52,cy+16,25,0,Math.PI*2);c.fill();        /* 頭 */
     c.beginPath();c.moveTo(cx+36,cy-2);c.lineTo(cx+42,cy-26);c.lineTo(cx+54,cy-6);c.fill();
     c.beginPath();c.moveTo(cx+58,cy-6);c.lineTo(cx+70,cy-26);c.lineTo(cx+74,cy-2);c.fill();
-    c.strokeStyle="rgba(8,10,28,.95)";c.lineWidth=11;c.lineCap="round";
+    c.strokeStyle="rgba(26,31,70,.97)";c.lineWidth=11;c.lineCap="round";
     c.beginPath();c.moveTo(cx-52,cy+44);c.quadraticCurveTo(cx-96,cy+30+Math.sin(t/600)*6,cx-88,cy-2);c.stroke();
   }else if(sceneType==="train"){
     glowOrb(c,W*.85,H*.24,30,36,.9);
@@ -1113,13 +1100,13 @@ function drawScene(t){
     for(let i=0;i<4;i++){c.beginPath();c.moveTo(x+34+i*7,y-44);c.quadraticCurveTo(x+80,y-84-i*4,x+132-i*5,y-108+i*6);c.stroke();}
   }else if(sceneType==="dog"){
     glowOrb(c,W*.8,H*.28,40,48,.9);
-    c.fillStyle="rgba(8,10,28,.95)";
+    c.fillStyle="rgba(26,31,70,.97)";
     c.beginPath();c.ellipse(cx,cy+62,170,22,0,0,Math.PI*2);c.fill();
     c.beginPath();c.ellipse(cx-16,cy+18,74,38,-.08,0,Math.PI*2);c.fill(); /* 体 */
     c.beginPath();c.arc(cx+66,cy-14,32,0,Math.PI*2);c.fill(); /* 頭 */
     c.beginPath();c.ellipse(cx+94,cy-4,22,13,.3,0,Math.PI*2);c.fill(); /* 鼻先 */
     c.beginPath();c.ellipse(cx+50,cy-34,13,30,.5,0,Math.PI*2);c.fill(); /* 垂れ耳 */
-    c.strokeStyle="rgba(8,10,28,.95)";c.lineCap="round";
+    c.strokeStyle="rgba(26,31,70,.97)";c.lineCap="round";
     c.lineWidth=13;c.beginPath();c.moveTo(cx-84,cy+2);c.quadraticCurveTo(cx-128,cy-26+Math.sin(t/180)*10,cx-122,cy-58+Math.sin(t/180)*12);c.stroke(); /* しっぽ */
     c.lineWidth=15;
     for(const dx of[-58,-30,34,58]){c.beginPath();c.moveTo(cx+dx,cy+42);c.lineTo(cx+dx+(dx<0?-6:6),cy+82);c.stroke();}
@@ -1294,6 +1281,7 @@ function drawScene(t){
     c.beginPath();c.ellipse(cx,cy,300,74,-.16,0,Math.PI*2);c.stroke();
     const a=t/3000;glowOrb(c,cx+Math.cos(a)*300,cy+Math.sin(a)*74,8,190,1);
   }
+  c.restore();
   /* クリア時の光の波紋と粒子バースト */
   for(let i=ripples.length-1;i>=0;i--){
     const rp=ripples[i]; rp.r+=9; rp.life-=.022;
@@ -1367,6 +1355,229 @@ $("mute").addEventListener("click",()=>{
 });
 $("vol").addEventListener("input",()=>{ if(master&&!muted) master.gain.value=($("vol").value/100)*.9; });
 
+/* ===== 全画面背景: 探検の主役天体が段階ごとに入れ替わる =====
+   2文クリアごとに次の天体が主役になる。各天体は画面の大きな面積を占め、
+   近づいて大きくなり、通り過ぎていく。色相の微調整ではなく天体そのものが替わる。 */
+const BG_STAGES=[
+  /* [中心となるクリア文数, 名前, 空の色相(上), 明度(上), 色相(下), 明度(下), 主役の半径(画面短辺比)] */
+  [0,"earth",222,14,252,6,.46],
+  [2,"moon",238,16,262,7,.40],
+  [4,"sun",30,30,352,13,.44],
+  [6,"ringed",262,20,292,8,.42],
+  [8,"nebula",312,22,192,10,.85],
+  [10,"cluster",214,18,246,7,.70],
+  [12,"galaxy",248,17,276,6,.78],
+  [14,"galaxy2",268,20,300,7,.95],
+  [16,"blackhole",32,13,4,4,.34],
+  [18,"aurora",158,18,262,8,.85],
+  [20,"unknown",192,22,250,9,.50],
+];
+function bgPalette(p){
+  let a=BG_STAGES[0],b=BG_STAGES[BG_STAGES.length-1];
+  for(let i=0;i<BG_STAGES.length-1;i++){
+    if(p>=BG_STAGES[i][0]&&p<=BG_STAGES[i+1][0]){a=BG_STAGES[i];b=BG_STAGES[i+1];break;}
+  }
+  if(p>BG_STAGES[BG_STAGES.length-1][0]){a=b=BG_STAGES[BG_STAGES.length-1];}
+  const k=a===b?0:(p-a[0])/(b[0]-a[0]);
+  const L=(x,y)=>x+(y-x)*k;
+  let dh=b[2]-a[2]; if(dh>180)dh-=360; if(dh<-180)dh+=360;
+  let dh2=b[4]-a[4]; if(dh2>180)dh2-=360; if(dh2<-180)dh2+=360;
+  const norm=h=>((h%360)+360)%360;
+  return {hueTop:norm(a[2]+dh*k),lightTop:L(a[3],b[3]),hueBot:norm(a[4]+dh2*k),lightBot:L(a[5],b[5])};
+}
+function bgParams(p){
+  /* 検証用: その進捗で主役の天体・大きさ・空の色を返す */
+  let best=null;
+  for(const st of BG_STAGES){
+    const d=Math.abs(p-st[0]);
+    const alpha=Math.max(0,1-d/2.8);
+    if(!best||alpha>best.alpha) best={name:st[1],center:st[0],alpha,radiusRatio:st[6]*(.55+.75*Math.max(0,1-d/2.8))};
+  }
+  return {...best,palette:bgPalette(p)};
+}
+function bodyAlpha(p,center){ const d=Math.abs(p-center)/2.3; return d>=1?0:Math.pow(1-d,1.15); }
+function bodyPos(p,center,W,H,yFrac){
+  /* 右から近づき、主役のときに中央付近で最大、左へ通り過ぎる */
+  const k=Math.max(0,Math.min(1,(p-(center-2.8))/5.6));
+  return {x:W*(.86-.72*k),y:H*yFrac+Math.sin(p*.8+center)*H*.03,k};
+}
+function drawBackdrop(c,W,H,t,p){
+  const pal=bgPalette(p);
+  const sky=c.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,`hsl(${pal.hueTop},78%,${pal.lightTop}%)`);
+  sky.addColorStop(.55,`hsl(${(pal.hueTop+pal.hueBot)/2},72%,${(pal.lightTop+pal.lightBot)/2}%)`);
+  sky.addColorStop(1,`hsl(${pal.hueBot},80%,${pal.lightBot}%)`);
+  c.globalAlpha=1; c.fillStyle=sky; c.fillRect(0,0,W,H);
+  const M=Math.min(W,H);
+  const draw=(center,yFrac,fn)=>{
+    const a=bodyAlpha(p,center); if(a<=.01) return;
+    const pos=bodyPos(p,center,W,H,yFrac);
+    const peak=Math.max(0,1-Math.abs(p-center)/2.8);
+    c.save(); c.globalAlpha=Math.min(1,a*1.25); fn(pos,peak,a); c.restore(); c.globalAlpha=1;
+  };
+  /* 地球: 下から大きく迫る青い惑星 */
+  draw(0,.78,(pos,peak)=>{
+    const r=M*.46*(.55+.75*peak),x=pos.x,y=pos.y+r*.25;
+    glowOrb(c,x,y,r,208,1);
+    const rand=rng(99); c.fillStyle="hsla(150,72%,52%,.55)";
+    for(let i=0;i<9;i++){const aa=rand()*6.28,d=rand()*r*.62;
+      c.beginPath();c.ellipse(x+Math.cos(aa)*d,y+Math.sin(aa)*d*.8,r*(.12+rand()*.2),r*(.07+rand()*.11),aa,0,6.28);c.fill();}
+    c.strokeStyle="rgba(186,230,253,.85)";c.lineWidth=3;
+    c.beginPath();c.arc(x,y,r*1.02,0,6.28);c.stroke();
+  });
+  /* 月: 画面いっぱいの月、満ち欠けが進む */
+  draw(2,.38,(pos,peak)=>{
+    const r=M*.40*(.55+.75*peak),x=pos.x,y=pos.y;
+    glowOrb(c,x,y,r,48,1);
+    const rand=rng(7); c.fillStyle="hsla(45,30%,62%,.5)";
+    for(let i=0;i<14;i++){const aa=rand()*6.28,d=rand()*r*.78;
+      c.beginPath();c.arc(x+Math.cos(aa)*d,y+Math.sin(aa)*d,r*(.04+rand()*.09),0,6.28);c.fill();}
+    const phase=-1+Math.max(0,Math.min(1,(p-.2)/3.4))*2; /* 三日月→満月 */
+    c.fillStyle=`hsl(${pal.hueTop},70%,${pal.lightTop*.55}%)`;
+    c.beginPath();c.arc(x+phase*r*.95,y-r*.14,r*.96,0,6.28);c.fill();
+  });
+  /* 太陽: 昇って画面全体が暖色に染まる */
+  draw(4,.62,(pos,peak,a)=>{
+    const r=M*.44*(.55+.75*peak),x=pos.x,y=pos.y+(1-peak)*H*.3;
+    const wash=c.createRadialGradient(x,y,0,x,y,Math.max(W,H)*.95);
+    wash.addColorStop(0,`hsla(42,100%,72%,${.55*a})`);wash.addColorStop(.5,`hsla(24,95%,58%,${.28*a})`);wash.addColorStop(1,"hsla(24,95%,50%,0)");
+    c.fillStyle=wash;c.fillRect(0,0,W,H);
+    c.save();c.translate(x,y);c.rotate(t/26000);
+    for(let i=0;i<12;i++){c.rotate(Math.PI/6);
+      const ray=c.createLinearGradient(0,0,r*2.5,0);
+      ray.addColorStop(0,`hsla(46,100%,80%,${.34*a})`);ray.addColorStop(1,"hsla(46,100%,80%,0)");
+      c.fillStyle=ray;c.beginPath();c.moveTo(r*.8,-r*.09);c.lineTo(r*2.5,0);c.lineTo(r*.8,r*.09);c.fill();}
+    c.restore();
+    glowOrb(c,x,y,r,42,1);
+    c.fillStyle="hsla(52,100%,92%,.95)";c.beginPath();c.arc(x,y,r*.72,0,6.28);c.fill();
+  });
+  /* 環のある惑星: 画面いっぱいに近づいて通り過ぎる */
+  draw(6,.42,(pos,peak)=>{
+    const r=M*.42*(.55+.75*peak),x=pos.x,y=pos.y;
+    c.strokeStyle="hsla(280,90%,84%,.4)";c.lineWidth=r*.16;
+    c.beginPath();c.ellipse(x,y+r*.1,r*2.25,r*.5,-.2,Math.PI,Math.PI*2);c.stroke();
+    glowOrb(c,x,y,r,268,1);
+    c.save();c.beginPath();c.arc(x,y,r,0,6.28);c.clip();
+    for(let i=0;i<7;i++){c.fillStyle=`hsla(${250+i*14},80%,${58-i*5}%,.35)`;
+      c.fillRect(x-r,y-r+i*r*.3,r*2,r*.15);}
+    c.restore();
+    c.strokeStyle="hsla(292,92%,86%,.9)";c.lineWidth=r*.07;
+    c.beginPath();c.ellipse(x,y+r*.1,r*2.1,r*.46,-.2,0,Math.PI);c.stroke();
+    c.strokeStyle="hsla(292,92%,86%,.45)";c.lineWidth=r*.16;
+    c.beginPath();c.ellipse(x,y+r*.1,r*2.35,r*.54,-.2,0,Math.PI);c.stroke();
+  });
+  /* 星雲: 色の雲が画面全体を覆う */
+  draw(8,.5,(pos,peak,a)=>{
+    const rand=rng(777);
+    for(let i=0;i<16;i++){
+      const x=rand()*W,y=rand()*H,r=M*(.34+rand()*.55),hue=[312,192,268,336][i%4]+rand()*36;
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,`hsla(${hue},92%,62%,${.5*a})`);g.addColorStop(.6,`hsla(${hue},88%,48%,${.26*a})`);g.addColorStop(1,"hsla(0,0%,0%,0)");
+      c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.28);c.fill();
+    }
+    for(let i=0;i<160;i++){const x=rand()*W,y=rand()*H;
+      c.globalAlpha=a*(.3+rand()*.7);c.fillStyle="#fff";
+      c.beginPath();c.arc(x,y,.8+rand()*2,0,6.28);c.fill();}
+    c.globalAlpha=1;
+  });
+  /* 星団: 青白い星の群れが画面を埋める */
+  draw(10,.46,(pos,peak,a)=>{
+    const rand=rng(4242),cx=pos.x,cy=pos.y;
+    const core=c.createRadialGradient(cx,cy,0,cx,cy,M*.75);
+    core.addColorStop(0,`hsla(214,95%,78%,${.5*a})`);core.addColorStop(1,"hsla(214,95%,60%,0)");
+    c.fillStyle=core;c.fillRect(0,0,W,H);
+    for(let i=0;i<420;i++){
+      const aa=rand()*6.28,d=Math.pow(rand(),.55)*M*.78;
+      const x=cx+Math.cos(aa)*d*1.25,y=cy+Math.sin(aa)*d*.72;
+      const tw=.45+.55*Math.abs(Math.sin(t/800+i*1.7));
+      c.globalAlpha=a*tw;c.fillStyle=rand()<.22?"#fef9c3":"#dbeafe";
+      c.beginPath();c.arc(x,y,.9+rand()*2.8,0,6.28);c.fill();
+      if(rand()<.05){c.strokeStyle=`hsla(210,95%,88%,${a*.7})`;c.lineWidth=1.4;
+        c.beginPath();c.moveTo(x-13,y);c.lineTo(x+13,y);c.moveTo(x,y-13);c.lineTo(x,y+13);c.stroke();}
+    }
+    c.globalAlpha=1;
+  });
+  /* 銀河: 渦が大きく回転して見える（2段階でさらに接近） */
+  const galaxy=(center,scaleBase)=>{
+    draw(center,.46,(pos,peak,a)=>{
+      const R=M*scaleBase*(.55+.75*peak),cx=pos.x,cy=pos.y;
+      const halo=c.createRadialGradient(cx,cy,0,cx,cy,R*1.25);
+      halo.addColorStop(0,`hsla(48,95%,80%,${.55*a})`);halo.addColorStop(.4,`hsla(252,85%,66%,${.3*a})`);halo.addColorStop(1,"hsla(252,85%,55%,0)");
+      c.fillStyle=halo;c.fillRect(0,0,W,H);
+      c.save();c.translate(cx,cy);c.rotate(-.32);
+      for(let arm=0;arm<3;arm++)for(let i=0;i<150;i++){
+        const d=(i/150)*R,ang=arm*2.09+d/R*3.4+t/14000;
+        const jitter=Math.sin(i*12.9898+arm*78.233)*R*.03*(i/150);
+        c.globalAlpha=a*(1-i/170)*.95;
+        c.fillStyle=i<22?"#fef9c3":(i<80?"#e0e7ff":"#93c5fd");
+        c.beginPath();c.arc(Math.cos(ang)*d,Math.sin(ang)*d*.42+jitter,Math.max(.8,3.4-i*.018),0,6.28);c.fill();
+      }
+      c.restore();c.globalAlpha=1;
+      glowOrb(c,cx,cy,R*.13,48,1);
+    });
+  };
+  galaxy(12,.78); galaxy(14,.98);
+  /* ブラックホール: 降着円盤が画面中央に大きく */
+  draw(16,.46,(pos,peak,a)=>{
+    const r=M*.34*(.55+.75*peak),x=pos.x,y=pos.y;
+    const glow=c.createRadialGradient(x,y,0,x,y,Math.max(W,H)*.8);
+    glow.addColorStop(0,`hsla(36,98%,64%,${.42*a})`);glow.addColorStop(1,"hsla(36,98%,50%,0)");
+    c.fillStyle=glow;c.fillRect(0,0,W,H);
+    c.strokeStyle=`hsla(199,95%,82%,${.5*a})`;c.lineWidth=r*.07;c.lineCap="round"; /* ジェット */
+    c.beginPath();c.moveTo(x,y-r*.6);c.lineTo(x-r*.24,y-r*2.7);c.moveTo(x,y+r*.6);c.lineTo(x+r*.24,y+r*2.7);c.stroke();
+    for(let i=0;i<5;i++){
+      c.strokeStyle=`hsla(${30+i*9},97%,${70-i*6}%,${.9-i*.15})`;
+      c.lineWidth=r*(.16-i*.02);c.shadowColor="rgba(251,191,36,.9)";c.shadowBlur=26;
+      c.beginPath();c.ellipse(x,y,r*(2.05+i*.3),r*(.5+i*.09),-.16,0,6.28);c.stroke();
+    }
+    c.shadowBlur=0;
+    c.fillStyle="#000";c.beginPath();c.arc(x,y,r,0,6.28);c.fill();
+    c.strokeStyle="rgba(254,243,199,.98)";c.lineWidth=Math.max(2.5,r*.035);
+    c.beginPath();c.arc(x,y,r*1.13,0,6.28);c.stroke();
+    c.strokeStyle="rgba(251,191,36,.75)";c.lineWidth=r*.09;
+    c.beginPath();c.ellipse(x,y-r*.08,r*1.5,r*1.3,0,Math.PI*1.06,Math.PI*1.94);c.stroke();
+  });
+  /* オーロラの深宇宙: 緑と紫のカーテンが画面を横切る */
+  draw(18,.42,(pos,peak,a)=>{
+    for(let band=0;band<4;band++){
+      c.beginPath();
+      for(let x=0;x<=W;x+=16){
+        const y=H*(.16+band*.13)+Math.sin(x/W*5.2+t/2400+band*1.4)*H*.07+Math.sin(x/W*11+t/1500)*H*.025;
+        x===0?c.moveTo(x,y):c.lineTo(x,y);
+      }
+      for(let x=W;x>=0;x-=16){
+        const y=H*(.34+band*.13)+Math.sin(x/W*5.2+t/2400+band*1.4)*H*.07;
+        c.lineTo(x,y);
+      }
+      c.closePath();
+      const g=c.createLinearGradient(0,H*.08,0,H*.62);
+      g.addColorStop(0,`hsla(${150+band*34},92%,66%,${.34*a})`);g.addColorStop(1,"hsla(270,90%,60%,0)");
+      c.fillStyle=g;c.fill();
+    }
+  });
+  /* 未知の光: 最深部の向こうに開く光 */
+  draw(20,.46,(pos,peak,a)=>{
+    const r=M*.5*(.55+.75*peak),x=pos.x,y=pos.y;
+    const g=c.createRadialGradient(x,y,0,x,y,r*2.1);
+    g.addColorStop(0,`hsla(192,100%,90%,${.85*a})`);g.addColorStop(.35,`hsla(212,95%,70%,${.45*a})`);g.addColorStop(1,"hsla(230,90%,55%,0)");
+    c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.save();c.translate(x,y);c.rotate(t/30000);
+    for(let i=0;i<8;i++){c.rotate(Math.PI/4);
+      const ray=c.createLinearGradient(0,0,r*2.3,0);
+      ray.addColorStop(0,`hsla(196,100%,88%,${.4*a})`);ray.addColorStop(1,"hsla(196,100%,88%,0)");
+      c.fillStyle=ray;c.beginPath();c.moveTo(r*.2,-r*.05);c.lineTo(r*2.3,0);c.lineTo(r*.2,r*.05);c.fill();}
+    c.restore();
+    c.fillStyle="rgba(255,255,255,.96)";c.beginPath();c.arc(x,y,r*.2,0,6.28);c.fill();
+  });
+  /* 20文を超えても進み続ける: 光の輪が広がり続ける */
+  if(p>20){
+    const k=(p-20)%4, x=W*.5,y=H*.46;
+    c.strokeStyle=`hsla(${190+k*40},95%,82%,${.5*(1-k/4)})`;c.lineWidth=4;
+    c.beginPath();c.ellipse(x,y,M*(.25+k*.32),M*(.12+k*.15),-.2,0,6.28);c.stroke();
+  }
+  c.globalAlpha=1;
+}
+
 /* ===== 星空キャンバス ===== */
 const cv=$("stars"),ctx=cv.getContext("2d");
 let stars=[],meteors=[];
@@ -1383,37 +1594,9 @@ function spawnMeteor(){
 setInterval(()=>{ if(Math.random()<.35) spawnMeteor(); },7000);
 function draw(t){
   ctx.clearRect(0,0,cv.width,cv.height);
-  const hue=232+journeyHue;
-  const g=ctx.createRadialGradient(cv.width*.8,cv.height*.1,0,cv.width*.8,cv.height*.1,cv.width*.95);
-  g.addColorStop(0,`hsla(${hue},78%,42%,.42)`); g.addColorStop(.5,`hsla(${hue+40},70%,24%,.2)`); g.addColorStop(1,"rgba(0,0,0,0)");
-  ctx.fillStyle=g; ctx.fillRect(0,0,cv.width,cv.height);
-  /* 終盤: 銀河→ブラックホールの大きな光が背景に現れる */
-  const galBg=Math.max(0,Math.min(1,(journeyProgress-11)/6));
-  if(galBg>0){
-    const gx=cv.width*.82,gy=cv.height*.2,gs=.7+galBg*1.5;
-    ctx.save();ctx.translate(gx,gy);ctx.rotate(-.35);ctx.scale(gs,gs);
-    for(let arm=0;arm<3;arm++)for(let i=0;i<70;i++){
-      const d=i*3.4,a=arm*2.09+d*.016+t/12000;
-      ctx.globalAlpha=galBg*(1-i/80)*.5;ctx.fillStyle=i<14?"#fef9c3":"#bfdbfe";
-      ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d*.42,2.3-i*.02,0,Math.PI*2);ctx.fill();
-    }
-    ctx.restore();ctx.globalAlpha=1;
-  }
-  const bhBg=Math.max(0,Math.min(1,(journeyProgress-16)/5));
-  if(bhBg>0){
-    const bx=cv.width*.16,by=cv.height*.78,br=26+bhBg*54;
-    ctx.globalAlpha=bhBg*.85;
-    for(let i=0;i<3;i++){
-      ctx.strokeStyle=`hsla(${34+i*10},96%,${66-i*7}%,${.8-i*.18})`;ctx.lineWidth=6-i;
-      ctx.shadowColor="rgba(251,191,36,.8)";ctx.shadowBlur=18;
-      ctx.beginPath();ctx.ellipse(bx,by,br*(2.1+i*.34),br*(.52+i*.1),-.18,0,Math.PI*2);ctx.stroke();
-    }
-    ctx.shadowBlur=0;ctx.fillStyle="#000";
-    ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="rgba(254,243,199,.9)";ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(bx,by,br*1.14,0,Math.PI*2);ctx.stroke();
-    ctx.globalAlpha=1;
-  }
+  journeyProgress+=(sentencesDone-journeyProgress)*.05; /* クリア直後に滑らかに前進 */
+  if(Math.abs(sentencesDone-journeyProgress)<.002) journeyProgress=sentencesDone;
+  drawBackdrop(ctx,cv.width,cv.height,t,journeyProgress);
   /* 宇宙船で前進している視差: 星が中心から手前へ流れる。クリア直後はワープ */
   warp=Math.max(0,warp-.014);
   const cxp=cv.width/2,cyp=cv.height/2;
@@ -1421,7 +1604,7 @@ function draw(t){
   for(let si=0;si<visible;si++){
     const s=stars[si];
     const dx=s.x-cxp,dy=s.y-cyp;
-    const speed=.00045+warp*.012+bgEnergy*.0012;
+    const speed=.0011+warp*.02+bgEnergy*.0016;
     s.x+=dx*speed; s.y+=dy*speed;
     if(s.x<-30||s.x>cv.width+30||s.y<-30||s.y>cv.height+30){
       s.x=cxp+(Math.random()-.5)*cv.width*.34; s.y=cyp+(Math.random()-.5)*cv.height*.34;
@@ -1431,7 +1614,7 @@ function draw(t){
     if(warp>.04){ /* ワープの光の筋 */
       ctx.strokeStyle=`hsla(${200+journeyHue},95%,86%,${a})`;ctx.lineWidth=Math.max(1,s.r);
       ctx.beginPath();ctx.moveTo(s.x,s.y);
-      ctx.lineTo(s.x-dx*warp*.09,s.y-dy*warp*.09);ctx.stroke();
+      ctx.lineTo(s.x-dx*warp*.14,s.y-dy*warp*.14);ctx.stroke();
     }else{
       ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
     }
@@ -1449,6 +1632,32 @@ function draw(t){
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+
+/* 検証用フック: ?debug=1&done=N&scene=TYPE で背景段階とシーンを固定し、画素統計をDOMに出す */
+if(new URLSearchParams(location.search).has("debug")){
+  const q=new URLSearchParams(location.search);
+  sentencesDone=parseInt(q.get("done")||"0",10)||0;
+  journeyProgress=sentencesDone;
+  if(q.get("scene")){ sceneType=q.get("scene"); sceneSeed=seedFrom(sceneType); sceneFade=1; }
+  updateJourneyLog();
+  setTimeout(()=>{
+    const stats=(c2)=>{
+      try{
+        const d=c2.getImageData(0,0,c2.canvas.width,c2.canvas.height).data;
+        let r=0,g=0,b=0,n=0; const buckets=new Set();
+        for(let i=0;i<d.length;i+=401*4){ r+=d[i];g+=d[i+1];b+=d[i+2];n++;
+          buckets.add(((d[i]>>5)<<6)|((d[i+1]>>5)<<3)|(d[i+2]>>5)); }
+        return {mean:[Math.round(r/n),Math.round(g/n),Math.round(b/n)],buckets:buckets.size};
+      }catch(e){ return {error:String(e)}; }
+    };
+    const info={done:sentencesDone,scene:sceneType,bg:bgParams(journeyProgress),
+      backdrop:stats(ctx),scenePx:stats(sctx)};
+    const div=document.createElement("div"); div.id="debug-stats";
+    div.textContent="DEBUGSTATS "+JSON.stringify(info);
+    document.body.appendChild(div);
+    document.title="DEBUGSTATS "+JSON.stringify(info);
+  },900);
+}
 </script>
 </body>
 </html>
