@@ -97,11 +97,6 @@ box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);
     <button data-diff="normal" class="sel">ふつう</button>
     <button data-diff="hard">むずかしい</button>
   </div>
-  <div class="controls" id="durations">
-    <button data-dur="60">60秒</button>
-    <button data-dur="120" class="sel">120秒</button>
-    <button data-dur="180">180秒</button>
-  </div>
   <div class="controls">
     <button class="primary" id="start">スタート（Enter）</button>
     <button id="mute">音: ON</button>
@@ -124,11 +119,6 @@ box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);
     <button data-bdiff="easy">やさしい</button>
     <button data-bdiff="normal">ふつう</button>
     <button data-bdiff="hard">むずかしい</button>
-  </div>
-  <div class="controls" id="board-durs" style="margin-top:8px">
-    <button data-bdur="60">60秒</button>
-    <button data-bdur="120">120秒</button>
-    <button data-bdur="180">180秒</button>
   </div>
   <table><thead><tr><th>#</th><th>名前</th><th>難易度</th><th class="num">スコア</th><th class="num">打鍵/分</th><th class="num">正確率</th></tr></thead>
   <tbody id="board"><tr><td colspan="6" style="text-align:center;color:var(--dim)">読み込み中…</td></tr></tbody></table>
@@ -336,8 +326,8 @@ const $=id=>document.getElementById(id);
 let diff="normal", playing=false, matcher=null, current=null, queue=[];
 let journeyHue=0, bgEnergy=0, clearFlash=0;
 let startAt=0, timerId=null, lastTickSec=99, correct=0, miss=0, combo=0, maxCombo=0, score=0, sentencesDone=0, lastResult=null, submitted=false;
-let DURATION=120;
-let boardDiff="normal", boardDur=120;
+const DURATION=120;
+let boardDiff="normal";
 
 const KEY_ROWS=["1234567890-","qwertyuiop","asdfghjkl","zxcvbnm,."];
 const keyEls={};
@@ -390,7 +380,7 @@ function start(){
   correct=miss=combo=maxCombo=score=sentencesDone=0; queue=[]; submitted=false;
   journeyHue=0; bgEnergy=0; clearFlash=0; sceneParticles.length=0; ripples.length=0;
   document.getElementById("planet").style.filter=""; document.getElementById("planet").style.transform="";
-  boardDiff=diff; boardDur=DURATION; syncBoardButtons();
+  boardDiff=diff; syncBoardButtons();
   $("submit-note").textContent=""; $("submit-score").disabled=false;
   playing=true; startAt=performance.now(); lastTickSec=99;
   nextSentence(); updateHud(DURATION);
@@ -421,7 +411,7 @@ function finish(){
   const cpm=Math.round(correct/DURATION*60);
   const mult=diff==="hard"?1.3:diff==="easy"?0.8:1;
   const finalScore=Math.round(score*mult);
-  lastResult={score:finalScore,cpm,acc:Math.round(acc*10)/10,correct,miss,maxCombo,sentences:sentencesDone,diff,dur:DURATION,title:rankTitle(cpm,acc)};
+  lastResult={score:finalScore,cpm,acc:Math.round(acc*10)/10,correct,miss,maxCombo,sentences:sentencesDone,diff,title:rankTitle(cpm,acc)};
   $("game").classList.add("hidden"); $("result").classList.remove("hidden");
   $("title-rank").textContent=lastResult.title;
   const rows=[
@@ -440,14 +430,14 @@ async function loadBoard(meName){
   try{
     const res=await fetch(DB); const data=await res.json();
     const all=data?Object.values(data):[];
-    const list=all.filter(e=>e.diff===boardDiff && (e.dur||60)===boardDur);
+    const list=all.filter(e=>e.diff===boardDiff);
     list.sort((a,b)=>b.score-a.score);
     const diffName={easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[boardDiff];
-    $("board-title").textContent=`オンラインランキング TOP10（${diffName}・${boardDur}秒）`;
+    $("board-title").textContent=`オンラインランキング TOP10（${diffName}）`;
     const top=list.slice(0,10);
     $("board").innerHTML=top.length?top.map((e,i)=>
       `<tr class="${meName&&e.name===meName&&e.score===lastResult.score?"me":""}"><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${{easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[e.diff]||e.diff}</td><td class="num">${e.score}</td><td class="num">${e.cpm}</td><td class="num">${e.acc}%</td></tr>`).join("")
-      :`<tr><td colspan="6" style="text-align:center;color:var(--dim)">この難易度・時間の記録はまだありません。最初の航海者になろう</td></tr>`;
+      :`<tr><td colspan="6" style="text-align:center;color:var(--dim)">この難易度の記録はまだありません。最初の航海者になろう</td></tr>`;
   }catch(e){
     $("board").innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--dim)">ランキングを読み込めませんでした</td></tr>`;
   }
@@ -459,10 +449,10 @@ $("submit-score").addEventListener("click",async()=>{
   submitted=true; $("submit-score").disabled=true;
   try{
     const res=await fetch(DB,{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name,score:lastResult.score,cpm:lastResult.cpm,acc:lastResult.acc,diff:lastResult.diff,dur:lastResult.dur,at:Date.now()})});
+      body:JSON.stringify({name,score:lastResult.score,cpm:lastResult.cpm,acc:lastResult.acc,diff:lastResult.diff,at:Date.now()})});
     if(!res.ok) throw new Error(res.status);
     $("submit-note").textContent="登録しました。";
-    boardDiff=lastResult.diff; boardDur=lastResult.dur; syncBoardButtons();
+    boardDiff=lastResult.diff; syncBoardButtons();
     loadBoard(name);
   }catch(e){
     submitted=false; $("submit-score").disabled=false;
@@ -471,7 +461,7 @@ $("submit-score").addEventListener("click",async()=>{
 });
 $("share").addEventListener("click",()=>{
   if(!lastResult) return;
-  const text=`宇宙タイピング「指先コンパス」（${{easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[lastResult.diff]}・${lastResult.dur}秒）で${lastResult.score}点、称号は「${lastResult.title}」でした（打鍵/分 ${lastResult.cpm}・正確率 ${lastResult.acc}%）`;
+  const text=`宇宙タイピング「指先コンパス」（${{easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[lastResult.diff]}）で${lastResult.score}点、称号は「${lastResult.title}」でした（打鍵/分 ${lastResult.cpm}・正確率 ${lastResult.acc}%）`;
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(location.href),"_blank");
 });
 $("start").addEventListener("click",start);
@@ -481,23 +471,12 @@ $("diffs").addEventListener("click",e=>{
   diff=b.dataset.diff;
   document.querySelectorAll("#diffs button").forEach(x=>x.classList.toggle("sel",x===b));
 });
-$("durations").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-dur]"); if(!b||playing) return;
-  DURATION=Number(b.dataset.dur);
-  document.querySelectorAll("#durations button").forEach(x=>x.classList.toggle("sel",x===b));
-  $("st-time").textContent=DURATION.toFixed(1);
-});
 function syncBoardButtons(){
   document.querySelectorAll("#board-diffs button").forEach(x=>x.classList.toggle("sel",x.dataset.bdiff===boardDiff));
-  document.querySelectorAll("#board-durs button").forEach(x=>x.classList.toggle("sel",Number(x.dataset.bdur)===boardDur));
 }
 $("board-diffs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-bdiff]"); if(!b) return;
   boardDiff=b.dataset.bdiff; syncBoardButtons(); loadBoard();
-});
-$("board-durs").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-bdur]"); if(!b) return;
-  boardDur=Number(b.dataset.bdur); syncBoardButtons(); loadBoard();
 });
 syncBoardButtons();
 document.addEventListener("keydown",e=>{
