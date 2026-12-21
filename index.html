@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>指先コンパス | 宇宙タイピング</title>
-<meta name="description" content="星空を旅する60秒タイピング。ローマ字の打ち方は自由、shiでもsiでも、nnでもnでも。">
+<meta name="description" content="星空を旅する宇宙タイピング。ローマ字の打ち方は自由、shiでもsiでも、nnでもnでも。">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#e8ecff;--dim:#8b93b8;--accent:#7dd3fc;--accent2:#c4b5fd;--gold:#fcd34d;--bad:#fb7185;--panel:rgba(13,17,38,.72);--line:rgba(148,163,255,.22)}
@@ -63,7 +63,7 @@ tr.me td{color:var(--gold);font-weight:700}
 h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin:22px 0 6px}
 #planet{position:fixed;right:-130px;top:6%;width:340px;height:340px;border-radius:50%;z-index:0;pointer-events:none;
 background:radial-gradient(circle at 32% 30%,#c7d2fe 0%,#818cf8 34%,#4338ca 62%,#1e1b4b 100%);
-box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);opacity:.55}
+box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);opacity:.55;transition:filter 1.2s ease,transform 1.2s ease}
 #planet::after{content:"";position:absolute;left:-24%;right:-24%;top:56%;height:34px;border:3px solid rgba(196,181,253,.5);border-top-color:transparent;border-radius:50%;transform:rotate(-14deg)}
 @media(max-width:640px){#planet{width:200px;height:200px;right:-90px}}
 </style>
@@ -74,12 +74,12 @@ box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);
 <div class="wrap">
 <header>
 <h1>指先コンパス</h1>
-<div class="sub">YUBISAKI COMPASS — 60秒、星空を打って進むタイピング</div>
+<div class="sub">YUBISAKI COMPASS — 星空を打って進むタイピング</div>
 </header>
 
 <div class="panel" id="game">
   <div class="hud">
-    <div class="stat"><b id="st-time">60.0</b><span>残り秒</span></div>
+    <div class="stat"><b id="st-time">120.0</b><span>残り秒</span></div>
     <div class="stat"><b id="st-score">0</b><span>スコア</span></div>
     <div class="stat"><b id="st-cpm">0</b><span>打鍵/分</span></div>
     <div class="stat"><b id="st-acc">100%</b><span>正確率</span></div>
@@ -96,6 +96,11 @@ box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);
     <button data-diff="easy">やさしい</button>
     <button data-diff="normal" class="sel">ふつう</button>
     <button data-diff="hard">むずかしい</button>
+  </div>
+  <div class="controls" id="durations">
+    <button data-dur="60">60秒</button>
+    <button data-dur="120" class="sel">120秒</button>
+    <button data-dur="180">180秒</button>
   </div>
   <div class="controls">
     <button class="primary" id="start">スタート（Enter）</button>
@@ -114,7 +119,17 @@ box-shadow:0 0 90px rgba(99,102,241,.45),inset -38px -24px 70px rgba(0,0,0,.55);
     <button id="submit-score">ランキングに登録</button>
   </div>
   <div class="note" id="submit-note"></div>
-  <h2>オンラインランキング TOP10</h2>
+  <h2 id="board-title">オンラインランキング TOP10</h2>
+  <div class="controls" id="board-diffs" style="margin-top:4px">
+    <button data-bdiff="easy">やさしい</button>
+    <button data-bdiff="normal">ふつう</button>
+    <button data-bdiff="hard">むずかしい</button>
+  </div>
+  <div class="controls" id="board-durs" style="margin-top:8px">
+    <button data-bdur="60">60秒</button>
+    <button data-bdur="120">120秒</button>
+    <button data-bdur="180">180秒</button>
+  </div>
   <table><thead><tr><th>#</th><th>名前</th><th>難易度</th><th class="num">スコア</th><th class="num">打鍵/分</th><th class="num">正確率</th></tr></thead>
   <tbody id="board"><tr><td colspan="6" style="text-align:center;color:var(--dim)">読み込み中…</td></tr></tbody></table>
   <div class="controls">
@@ -319,8 +334,10 @@ const SENTENCES=[
 const DB="https://ranking-540df-default-rtdb.firebaseio.com/typing/board.json";
 const $=id=>document.getElementById(id);
 let diff="normal", playing=false, matcher=null, current=null, queue=[];
+let journeyHue=0, bgEnergy=0, clearFlash=0;
 let startAt=0, timerId=null, lastTickSec=99, correct=0, miss=0, combo=0, maxCombo=0, score=0, sentencesDone=0, lastResult=null, submitted=false;
-const DURATION=60;
+let DURATION=120;
+let boardDiff="normal", boardDur=120;
 
 const KEY_ROWS=["1234567890-","qwertyuiop","asdfghjkl","zxcvbnm,."];
 const keyEls={};
@@ -371,6 +388,9 @@ function start(){
   initAudio(); startSound();
   $("result").classList.add("hidden"); $("game").classList.remove("hidden");
   correct=miss=combo=maxCombo=score=sentencesDone=0; queue=[]; submitted=false;
+  journeyHue=0; bgEnergy=0; clearFlash=0; sceneParticles.length=0; ripples.length=0;
+  document.getElementById("planet").style.filter=""; document.getElementById("planet").style.transform="";
+  boardDiff=diff; boardDur=DURATION; syncBoardButtons();
   $("submit-note").textContent=""; $("submit-score").disabled=false;
   playing=true; startAt=performance.now(); lastTickSec=99;
   nextSentence(); updateHud(DURATION);
@@ -401,16 +421,16 @@ function finish(){
   const cpm=Math.round(correct/DURATION*60);
   const mult=diff==="hard"?1.3:diff==="easy"?0.8:1;
   const finalScore=Math.round(score*mult);
-  lastResult={score:finalScore,cpm,acc:Math.round(acc*10)/10,correct,miss,maxCombo,sentences:sentencesDone,diff,title:rankTitle(cpm,acc)};
+  lastResult={score:finalScore,cpm,acc:Math.round(acc*10)/10,correct,miss,maxCombo,sentences:sentencesDone,diff,dur:DURATION,title:rankTitle(cpm,acc)};
   $("game").classList.add("hidden"); $("result").classList.remove("hidden");
   $("title-rank").textContent=lastResult.title;
   const rows=[
-    ["スコア",finalScore,Math.min(100,finalScore/60)],
+    ["スコア",finalScore,Math.min(100,finalScore/(60*DURATION/60))],
     ["打鍵/分",cpm,Math.min(100,cpm/4.5)],
     ["正確率",lastResult.acc+"%",acc],
-    ["正打鍵",correct,Math.min(100,correct/4.5)],
+    ["正打鍵",correct,Math.min(100,correct/(4.5*DURATION/60))],
     ["最大コンボ",maxCombo,Math.min(100,maxCombo/1.5)],
-    ["完了した文",sentencesDone,Math.min(100,sentencesDone*9)]
+    ["完了した文",sentencesDone,Math.min(100,sentencesDone*9*60/DURATION)]
   ];
   $("bars").innerHTML=rows.map(r=>
     `<div class="bar-row"><span>${r[0]}</span><div class="bar"><i style="width:${r[2]}%"></i></div><b>${r[1]}</b></div>`).join("");
@@ -419,12 +439,15 @@ function finish(){
 async function loadBoard(meName){
   try{
     const res=await fetch(DB); const data=await res.json();
-    const list=data?Object.values(data):[];
+    const all=data?Object.values(data):[];
+    const list=all.filter(e=>e.diff===boardDiff && (e.dur||60)===boardDur);
     list.sort((a,b)=>b.score-a.score);
+    const diffName={easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[boardDiff];
+    $("board-title").textContent=`オンラインランキング TOP10（${diffName}・${boardDur}秒）`;
     const top=list.slice(0,10);
     $("board").innerHTML=top.length?top.map((e,i)=>
       `<tr class="${meName&&e.name===meName&&e.score===lastResult.score?"me":""}"><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${{easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[e.diff]||e.diff}</td><td class="num">${e.score}</td><td class="num">${e.cpm}</td><td class="num">${e.acc}%</td></tr>`).join("")
-      :`<tr><td colspan="6" style="text-align:center;color:var(--dim)">まだ記録がありません。最初の航海者になろう</td></tr>`;
+      :`<tr><td colspan="6" style="text-align:center;color:var(--dim)">この難易度・時間の記録はまだありません。最初の航海者になろう</td></tr>`;
   }catch(e){
     $("board").innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--dim)">ランキングを読み込めませんでした</td></tr>`;
   }
@@ -436,9 +459,10 @@ $("submit-score").addEventListener("click",async()=>{
   submitted=true; $("submit-score").disabled=true;
   try{
     const res=await fetch(DB,{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name,score:lastResult.score,cpm:lastResult.cpm,acc:lastResult.acc,diff:lastResult.diff,at:Date.now()})});
+      body:JSON.stringify({name,score:lastResult.score,cpm:lastResult.cpm,acc:lastResult.acc,diff:lastResult.diff,dur:lastResult.dur,at:Date.now()})});
     if(!res.ok) throw new Error(res.status);
     $("submit-note").textContent="登録しました。";
+    boardDiff=lastResult.diff; boardDur=lastResult.dur; syncBoardButtons();
     loadBoard(name);
   }catch(e){
     submitted=false; $("submit-score").disabled=false;
@@ -447,7 +471,7 @@ $("submit-score").addEventListener("click",async()=>{
 });
 $("share").addEventListener("click",()=>{
   if(!lastResult) return;
-  const text=`宇宙タイピング「指先コンパス」で${lastResult.score}点、称号は「${lastResult.title}」でした（打鍵/分 ${lastResult.cpm}・正確率 ${lastResult.acc}%）`;
+  const text=`宇宙タイピング「指先コンパス」（${{easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[lastResult.diff]}・${lastResult.dur}秒）で${lastResult.score}点、称号は「${lastResult.title}」でした（打鍵/分 ${lastResult.cpm}・正確率 ${lastResult.acc}%）`;
   window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(location.href),"_blank");
 });
 $("start").addEventListener("click",start);
@@ -457,6 +481,25 @@ $("diffs").addEventListener("click",e=>{
   diff=b.dataset.diff;
   document.querySelectorAll("#diffs button").forEach(x=>x.classList.toggle("sel",x===b));
 });
+$("durations").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-dur]"); if(!b||playing) return;
+  DURATION=Number(b.dataset.dur);
+  document.querySelectorAll("#durations button").forEach(x=>x.classList.toggle("sel",x===b));
+  $("st-time").textContent=DURATION.toFixed(1);
+});
+function syncBoardButtons(){
+  document.querySelectorAll("#board-diffs button").forEach(x=>x.classList.toggle("sel",x.dataset.bdiff===boardDiff));
+  document.querySelectorAll("#board-durs button").forEach(x=>x.classList.toggle("sel",Number(x.dataset.bdur)===boardDur));
+}
+$("board-diffs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-bdiff]"); if(!b) return;
+  boardDiff=b.dataset.bdiff; syncBoardButtons(); loadBoard();
+});
+$("board-durs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-bdur]"); if(!b) return;
+  boardDur=Number(b.dataset.bdur); syncBoardButtons(); loadBoard();
+});
+syncBoardButtons();
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   if(document.activeElement===$("name")) return;
@@ -471,7 +514,7 @@ document.addEventListener("keydown",e=>{
     flashKey(ch,"hit"); keySound(combo);
     if(combo>0&&combo%50===0){ $("combo").textContent=combo+" コンボ！流れ星が流れた"; spawnMeteor(); }
     else if(combo>=20) $("combo").textContent=combo+" コンボ";
-    if(matcher.done){ sentencesDone++; score+=50; clearSound(); nextSentence(); }
+    if(matcher.done){ sentencesDone++; score+=50; clearSound(); celebrateClear(); nextSentence(); }
     else render();
   }else{
     miss++; combo=0; missSound(); $("combo").textContent="";
@@ -506,11 +549,29 @@ function glowOrb(c,x,y,r,hue,alpha){
   halo.addColorStop(0,`hsla(${hue},90%,70%,${.28*alpha})`);halo.addColorStop(1,"hsla(0,0%,0%,0)");
   c.fillStyle=halo;c.beginPath();c.arc(x,y,r*2.6,0,Math.PI*2);c.fill();
 }
+const sceneParticles=[], ripples=[];
+function celebrateClear(){
+  /* 文クリアごとに背景が育つ: 色相が進み、星が瞬き、流れ星と粒子が走る */
+  journeyHue=(journeyHue+24)%360;
+  bgEnergy=Math.min(1,bgEnergy+.55);
+  clearFlash=1;
+  spawnMeteor(); if(combo>=40) spawnMeteor();
+  const W=sc.width,H=sc.height;
+  ripples.push({x:W/2,y:H/2,r:10,life:1,hue:190+journeyHue});
+  for(let i=0;i<46;i++){
+    const a=Math.random()*Math.PI*2, v=1+Math.random()*4.2;
+    sceneParticles.push({x:W/2+(Math.random()-.5)*220,y:H/2+(Math.random()-.5)*40,
+      vx:Math.cos(a)*v,vy:Math.sin(a)*v*.55-.6,life:1,r:1+Math.random()*2.6,hue:170+journeyHue+Math.random()*90});
+  }
+  const planet=document.getElementById("planet");
+  planet.style.filter=`hue-rotate(${journeyHue}deg) brightness(${1+Math.min(.35,sentencesDone*.03)})`;
+  planet.style.transform=`translate(${-Math.min(46,sentencesDone*5)}px,${Math.sin(sentencesDone)*16}px) scale(${1+Math.min(.14,sentencesDone*.014)})`;
+}
 function drawScene(t){
   const W=sc.width,H=sc.height,c=sctx;
   sceneFade=Math.min(1,sceneFade+.03);
   const rand=rng(sceneSeed);
-  const hueBase=200+rand()*90;
+  const hueBase=200+rand()*90+journeyHue;
   const bg=c.createLinearGradient(0,0,W,H);
   bg.addColorStop(0,`hsl(${hueBase+40},65%,7%)`);bg.addColorStop(.55,`hsl(${hueBase},60%,12%)`);bg.addColorStop(1,`hsl(${hueBase-50},70%,6%)`);
   c.globalAlpha=1;c.fillStyle=bg;c.fillRect(0,0,W,H);
@@ -524,7 +585,7 @@ function drawScene(t){
   /* 星屑 */
   for(let i=0;i<130;i++){
     const x=rand()*W,y=rand()*H,r=rand()*1.7+.4;
-    const tw=.35+.65*Math.abs(Math.sin(t/900+i));
+    const tw=Math.min(1.4,(.35+.65*Math.abs(Math.sin(t/900+i)))*(1+bgEnergy*.9));
     c.globalAlpha=tw*sceneFade;c.fillStyle="#e0f2fe";
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   }
@@ -666,6 +727,34 @@ function drawScene(t){
     c.beginPath();c.ellipse(cx,cy,300,74,-.16,0,Math.PI*2);c.stroke();
     const a=t/3000;glowOrb(c,cx+Math.cos(a)*300,cy+Math.sin(a)*74,8,190,1);
   }
+  /* クリア時の光の波紋と粒子バースト */
+  for(let i=ripples.length-1;i>=0;i--){
+    const rp=ripples[i]; rp.r+=9; rp.life-=.022;
+    if(rp.life<=0){ ripples.splice(i,1); continue; }
+    c.globalAlpha=rp.life*.75;
+    c.strokeStyle=`hsla(${rp.hue},95%,82%,1)`; c.lineWidth=2.5;
+    c.beginPath(); c.ellipse(rp.x,rp.y,rp.r,rp.r*.32,0,Math.PI*2); c.stroke();
+    c.globalAlpha=rp.life*.35; c.lineWidth=7;
+    c.beginPath(); c.ellipse(rp.x,rp.y,rp.r*.82,rp.r*.26,0,Math.PI*2); c.stroke();
+  }
+  for(let i=sceneParticles.length-1;i>=0;i--){
+    const pt=sceneParticles[i];
+    pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=.015; pt.life-=.016;
+    if(pt.life<=0){ sceneParticles.splice(i,1); continue; }
+    c.globalAlpha=pt.life;
+    c.fillStyle=`hsla(${pt.hue},95%,84%,1)`;
+    c.shadowColor=`hsla(${pt.hue},95%,75%,.9)`; c.shadowBlur=9;
+    c.beginPath(); c.arc(pt.x,pt.y,pt.r,0,Math.PI*2); c.fill();
+    c.shadowBlur=0;
+  }
+  if(clearFlash>0){
+    const fg=c.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.62);
+    fg.addColorStop(0,`hsla(${190+journeyHue},95%,86%,${.34*clearFlash})`);
+    fg.addColorStop(1,"hsla(0,0%,0%,0)");
+    c.globalAlpha=1; c.fillStyle=fg; c.fillRect(0,0,W,H);
+    clearFlash=Math.max(0,clearFlash-.035);
+  }
+  bgEnergy=Math.max(0,bgEnergy-.0035);
   c.globalAlpha=1;
 }
 
@@ -730,8 +819,10 @@ function draw(t){
   const g=ctx.createRadialGradient(cv.width*.8,cv.height*.1,0,cv.width*.8,cv.height*.1,cv.width*.9);
   g.addColorStop(0,"rgba(67,56,202,.28)"); g.addColorStop(.5,"rgba(30,27,75,.12)"); g.addColorStop(1,"rgba(0,0,0,0)");
   ctx.fillStyle=g; ctx.fillRect(0,0,cv.width,cv.height);
-  for(const s of stars){
-    const a=.35+.65*Math.abs(Math.sin(t/1000*s.s+s.p));
+  const visible=Math.min(stars.length,Math.floor(stars.length*(.55+.45*Math.min(1,sentencesDone/8+combo/160))));
+  for(let si=0;si<visible;si++){
+    const s=stars[si];
+    const a=Math.min(1,(.35+.65*Math.abs(Math.sin(t/1000*s.s+s.p)))*(1+bgEnergy*1.1));
     ctx.globalAlpha=a; ctx.fillStyle="#dbeafe";
     ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
   }
@@ -744,8 +835,8 @@ function draw(t){
     ctx.strokeStyle=grad; ctx.lineWidth=2; ctx.lineCap="round";
     ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(m.x-m.vx*14,m.y-m.vy*14); ctx.stroke();
   }
-  setScene("星空");
-requestAnimationFrame(draw);
+  drawScene(t);
+  requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 </script>
