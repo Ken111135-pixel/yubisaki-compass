@@ -63,6 +63,12 @@ th{color:var(--dim);font-size:11px;letter-spacing:.12em}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.me td{color:var(--gold);font-weight:700}
 h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin:22px 0 6px}
+/* 広告はパソコン（広い画面）でのみ表示。スマホでは枠も出さない */
+.ad-pc{display:none}
+@media (min-width:768px){
+.ad-pc{display:block;text-align:center;margin-top:22px;min-height:60px;opacity:.92}
+.ad-pc iframe,.ad-pc img{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -126,6 +132,9 @@ h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin
     <button id="share">Xでシェア</button>
   </div>
 </div>
+
+<!-- 忍者AdMax広告: パソコン表示（768px以上）のときだけ読み込んで表示する -->
+<div class="ad-pc" id="ad-pc"><script>if(window.matchMedia("(min-width:768px)").matches){document.write('<script src="https://adm.shinobi.jp/s/3a17ce799eaf8ac2350d7a458e6aa1b4"><\/script>');}</script></div>
 </div>
 
 <script id="romaji-logic">
