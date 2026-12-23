@@ -65,6 +65,18 @@ tr.me td{color:var(--gold);font-weight:700}
 h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin:22px 0 6px}
 /* 広告はパソコン（広い画面）でのみ表示。スマホでは枠も出さない */
 .ad-pc{display:none}
+#mobile-input{position:absolute;opacity:0;pointer-events:none;width:10px;height:10px;font-size:16px}
+#tap-hint{display:none;text-align:center;color:var(--dim);font-size:12px;margin-top:10px}
+body.touch.playing #tap-hint{display:block}
+@media (max-width:600px){
+.wrap{padding:14px 10px 40px}
+.panel{padding:16px 12px}
+.stat{min-width:56px;padding:6px 2px}
+.stat b{font-size:17px}
+.hud{gap:6px}
+#sentence{font-size:20px}
+button{padding:10px 16px}
+}
 @media (min-width:768px){
 .ad-pc{display:block;text-align:center;margin-top:22px;min-height:60px;opacity:.92}
 .ad-pc iframe,.ad-pc img{max-width:100%}
@@ -95,6 +107,8 @@ h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin
   <div id="kana">shi でも si でも、nn でも n でも、あなたの打ち方で進めます</div>
   <div id="roma"><span class="rest">ready?</span></div>
   </div>
+  <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="text" aria-label="タイピング入力">
+  <div id="tap-hint">キーボードが閉じたら画面をタップ</div>
   <div id="setup">
   <div class="controls" id="diffs">
     <button data-diff="easy">やさしい</button>
@@ -106,7 +120,7 @@ h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin
     <button id="mute">音: ON</button>
     <input type="range" id="vol" min="0" max="100" value="70" style="width:110px;accent-color:#7dd3fc" aria-label="音量">
   </div>
-  <div class="note">物理キーボード推奨。ミスしても進まないだけなので、落ち着いて打ち直してOK。<br>「ん」は文脈で n 1回でも nn でも、「っ」は子音を重ねても xtu でも受理します。</div>
+  <div class="note" id="howto">物理キーボード推奨。ミスしても進まないだけなので、落ち着いて打ち直してOK。<br>「ん」は文脈で n 1回でも nn でも、「っ」は子音を重ねても xtu でも受理します。</div>
   </div>
 </div>
 
@@ -120,6 +134,10 @@ h2{font-size:16px;letter-spacing:.18em;color:var(--dim);text-align:center;margin
   </div>
   <div class="note" id="submit-note"></div>
   <h2 id="board-title">オンラインランキング TOP10</h2>
+  <div class="controls" id="board-devices" style="margin-top:4px">
+    <button data-bdev="pc">PCランキング</button>
+    <button data-bdev="sp">スマホランキング</button>
+  </div>
   <div class="controls" id="board-diffs" style="margin-top:4px">
     <button data-bdiff="easy">やさしい</button>
     <button data-bdiff="normal">ふつう</button>
@@ -862,13 +880,16 @@ if(typeof module!=="undefined" && module.exports){ module.exports={SENTENCES,poo
 </script>
 <script>
 "use strict";
-const DB="https://ranking-540df-default-rtdb.firebaseio.com/typing/board.json";
+const IS_TOUCH=window.matchMedia("(pointer:coarse)").matches&&navigator.maxTouchPoints>0;
+const DEVICE=IS_TOUCH?"sp":"pc";
+const DB_BASE="https://ranking-540df-default-rtdb.firebaseio.com/typing/";
+const dbUrl=dev=>DB_BASE+(dev==="sp"?"board_sp":"board")+".json";
 const $=id=>document.getElementById(id);
 let diff="normal", playing=false, matcher=null, current=null, queue=[];
 let warp=0, journeyProgress=0, prevScene=null;
 let startAt=0, timerId=null, lastTickSec=99, correct=0, miss=0, combo=0, maxCombo=0, score=0, sentencesDone=0, lastResult=null, submitted=false;
 const DURATION=120;
-let boardDiff="normal";
+let boardDiff="normal", boardDevice=DEVICE;
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function updateJourneyLog(){
@@ -903,7 +924,8 @@ function updateHud(remain){
 function start(){
   initAudio(); startSound();
   document.body.classList.add("playing");
-  if(document.activeElement) document.activeElement.blur();
+  if(IS_TOUCH){ const mi=$("mobile-input"); mi.value=""; mi.focus({preventScroll:true}); window.scrollTo(0,0); }
+  else if(document.activeElement) document.activeElement.blur();
   $("result").classList.add("hidden"); $("game").classList.remove("hidden");
   correct=miss=combo=maxCombo=score=sentencesDone=0; queue=[]; submitted=false;
   warp=0; journeyProgress=0; prevScene=null; updateJourneyLog();
@@ -933,6 +955,7 @@ function rankTitle(cpm,acc){
 function finish(){
   finishSound();
   document.body.classList.remove("playing");
+  if(document.activeElement===$("mobile-input")) document.activeElement.blur();
   playing=false; clearInterval(timerId);
   const total=correct+miss;
   const acc=total?correct/total*100:100;
@@ -958,12 +981,12 @@ function finish(){
 }
 async function loadBoard(meName){
   try{
-    const res=await fetch(DB); const data=await res.json();
+    const res=await fetch(dbUrl(boardDevice)); const data=await res.json();
     const all=data?Object.values(data):[];
     const list=all.filter(e=>e.diff===boardDiff);
     list.sort((a,b)=>b.score-a.score);
     const diffName={easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[boardDiff];
-    $("board-title").textContent=`オンラインランキング TOP10（${diffName}）`;
+    $("board-title").textContent=`${boardDevice==="sp"?"スマホ":"PC"}ランキング TOP10（${diffName}）`;
     const top=list.slice(0,10);
     $("board").innerHTML=top.length?top.map((e,i)=>
       `<tr class="${meName&&e.name===meName&&e.score===lastResult.score?"me":""}"><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${{easy:"やさしい",normal:"ふつう",hard:"むずかしい"}[e.diff]||e.diff}</td><td class="num">${e.score}</td><td class="num">${e.cpm}</td><td class="num">${e.acc}%</td></tr>`).join("")
@@ -978,11 +1001,11 @@ $("submit-score").addEventListener("click",async()=>{
   const name=($("name").value.trim()||"ななしの旅人").slice(0,12);
   submitted=true; $("submit-score").disabled=true;
   try{
-    const res=await fetch(DB,{method:"POST",headers:{"Content-Type":"application/json"},
+    const res=await fetch(dbUrl(DEVICE),{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name,score:lastResult.score,cpm:lastResult.cpm,acc:lastResult.acc,diff:lastResult.diff,at:Date.now()})});
     if(!res.ok) throw new Error(res.status);
     $("submit-note").textContent="登録しました。";
-    boardDiff=lastResult.diff; syncBoardButtons();
+    boardDiff=lastResult.diff; boardDevice=DEVICE; syncBoardButtons();
     loadBoard(name);
   }catch(e){
     submitted=false; $("submit-score").disabled=false;
@@ -1003,7 +1026,12 @@ $("diffs").addEventListener("click",e=>{
 });
 function syncBoardButtons(){
   document.querySelectorAll("#board-diffs button").forEach(x=>x.classList.toggle("sel",x.dataset.bdiff===boardDiff));
+  document.querySelectorAll("#board-devices button").forEach(x=>x.classList.toggle("sel",x.dataset.bdev===boardDevice));
 }
+$("board-devices").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-bdev]"); if(!b) return;
+  boardDevice=b.dataset.bdev; syncBoardButtons(); loadBoard();
+});
 $("board-diffs").addEventListener("click",e=>{
   const b=e.target.closest("button[data-bdiff]"); if(!b) return;
   boardDiff=b.dataset.bdiff; syncBoardButtons(); loadBoard();
@@ -1012,11 +1040,14 @@ syncBoardButtons();
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   if(document.activeElement===$("name")) return;
+  if(document.activeElement===$("mobile-input")) return; /* スマホ入力はinputイベントで処理 */
   if(e.key==="Enter"&&!playing){ start(); return; }
   if(!playing) return;
   if(e.key.length!==1) return;
   e.preventDefault();
-  const ch=e.key.toLowerCase();
+  handleChar(e.key.toLowerCase());
+});
+function handleChar(ch){
   if(matcher.input(ch)){
     correct++; combo++; maxCombo=Math.max(maxCombo,combo);
     score+=10+Math.min(20,Math.floor(combo/10)*2);
@@ -1030,7 +1061,23 @@ keySound(combo);
     const r=$("roma"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
   }
   updateHud(DURATION-(performance.now()-startAt)/1000);
+}
+/* スマホ: ソフトウェアキーボードの入力を1文字ずつ判定へ流す */
+$("mobile-input").addEventListener("input",e=>{
+  const v=e.target.value; e.target.value="";
+  if(!playing) return;
+  for(const c of v){ if(c.length===1) handleChar(c.toLowerCase()); if(!playing) break; }
 });
+/* プレイ中に画面タップでキーボードを出し直す */
+$("game").addEventListener("click",()=>{
+  if(IS_TOUCH&&playing&&document.activeElement!==$("mobile-input")) $("mobile-input").focus({preventScroll:true});
+});
+if(IS_TOUCH){
+  document.body.classList.add("touch");
+  $("start").textContent="スタート";
+  $("retry").textContent="もう一度";
+  $("howto").innerHTML="スマホでも遊べます。スタートするとキーボードが出るので、英字（ローマ字）入力で打ってください。<br>「ん」は文脈で n 1回でも nn でも、「っ」は子音を重ねても xtu でも受理します。ランキングはスマホ専用に記録されます。";
+}
 
 
 /* ===== 背景まわりの共通ヘルパー ===== */
