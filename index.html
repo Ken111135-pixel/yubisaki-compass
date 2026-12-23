@@ -107,7 +107,7 @@ button{padding:10px 16px}
   <div id="kana">shi でも si でも、nn でも n でも、あなたの打ち方で進めます</div>
   <div id="roma"><span class="rest">ready?</span></div>
   </div>
-  <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="text" aria-label="タイピング入力">
+  <input id="mobile-input" type="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" inputmode="text" aria-label="タイピング入力">
   <div id="tap-hint">キーボードが閉じたら画面をタップ</div>
   <div id="setup">
   <div class="controls" id="diffs">
@@ -291,6 +291,49 @@ function createMatcher(kana){
   };
 }
 if(typeof module!=="undefined" && module.exports){ module.exports={createMatcher,tokenize,unitSpellings}; }
+</script>
+<script id="kana-logic">
+"use strict";
+/* ===== スマホ用かな判定: フリック入力の濁点・小文字置換を吸収する =====
+   フリックでは「が」は か→が と末尾文字が置換されて入力される。
+   そのため目標と同グループ（か/が、は/ば/ぱ、つ/っ/づ 等）の文字は
+   即ミスにせず pending として保留し、置換で目標に一致したら正解、
+   次の文字が来たらミスとして確定する。 */
+const KANA_GROUPS=["かが","きぎ","くぐ","けげ","こご","さざ","しじ","すず","せぜ","そぞ","ただ","ちぢ","てで","とど","はばぱ","ひびぴ","ふぶぷ","へべぺ","ほぼぽ","つっづ","やゃ","ゆゅ","よょ","あぁ","いぃ","うぅゔ","えぇ","おぉ","わゎ"];
+const KANA_GROUP_OF={};
+for(const g of KANA_GROUPS) for(const c of g) KANA_GROUP_OF[c]=g;
+function sameKanaGroup(a,b){ return a!==b && !!KANA_GROUP_OF[a] && KANA_GROUP_OF[a]===KANA_GROUP_OF[b]; }
+function normalizeKana(c){
+  const code=c.codePointAt(0);
+  if(code>=0x30A1&&code<=0x30F6) return String.fromCodePoint(code-0x60); /* カタカナ→ひらがな */
+  return c;
+}
+function isJudgeKana(c){ return /^[ぁ-んゔー]$/.test(c); }
+function createKanaJudge(kana){
+  let pos=0, pending=null, typed="";
+  function judge(c){
+    if(c===kana[pos]){ pos++; typed+=c; pending=null; return "correct"; }
+    if(sameKanaGroup(c,kana[pos])){ pending=c; return "pending"; }
+    pending=null; return "miss";
+  }
+  return {
+    units:[...kana],
+    get typed(){return typed;},
+    get done(){return pos>=kana.length;},
+    get pending(){return pending;},
+    progressUnit(){return pos;},
+    guideRest(){return kana.slice(pos);},
+    /* 新しい文字が末尾に追加された。pendingが残っていれば先にfinalizePendingを呼ぶこと */
+    append(c){ return judge(c); },
+    /* 末尾文字が置換された（濁点・半濁点・小文字キー等）。pendingでなければ無視してnull */
+    modify(c){ if(pending===null) return null; return judge(c); },
+    /* pendingをミスとして確定（次の文字が来た等） */
+    finalizePending(){ if(pending===null) return null; pending=null; return "miss"; },
+    /* pendingをなかったことにする（削除・漢字変換で消えた等） */
+    cancelPending(){ pending=null; }
+  };
+}
+if(typeof module!=="undefined" && module.exports){ module.exports={createKanaJudge,sameKanaGroup,normalizeKana,isJudgeKana,KANA_GROUPS}; }
 </script>
 <script id="sentence-logic">
 "use strict";
@@ -890,6 +933,7 @@ let warp=0, journeyProgress=0, prevScene=null;
 let startAt=0, timerId=null, lastTickSec=99, correct=0, miss=0, combo=0, maxCombo=0, score=0, sentencesDone=0, lastResult=null, submitted=false;
 const DURATION=120;
 let boardDiff="normal", boardDevice=DEVICE;
+let prevMobileValue="", mobileComposing=false;
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function updateJourneyLog(){
@@ -901,7 +945,8 @@ function nextSentence(){
   current=pickNextSentence(queue,diff,sentencesDone,prevScene);
   queue.splice(queue.indexOf(current),1);
   prevScene=current[3];
-  matcher=createMatcher(current[1]);
+  /* スマホはフリックでかなを直接判定、PCはローマ字判定 */
+  matcher=IS_TOUCH?createKanaJudge(current[1]):createMatcher(current[1]);
   render();
 }
 function render(){
@@ -924,7 +969,7 @@ function updateHud(remain){
 function start(){
   initAudio(); startSound();
   document.body.classList.add("playing");
-  if(IS_TOUCH){ const mi=$("mobile-input"); mi.value=""; mi.focus({preventScroll:true}); window.scrollTo(0,0); }
+  if(IS_TOUCH){ const mi=$("mobile-input"); mi.value=""; prevMobileValue=""; mi.focus({preventScroll:true}); window.scrollTo(0,0); }
   else if(document.activeElement) document.activeElement.blur();
   $("result").classList.add("hidden"); $("game").classList.remove("hidden");
   correct=miss=combo=maxCombo=score=sentencesDone=0; queue=[]; submitted=false;
@@ -1047,26 +1092,71 @@ document.addEventListener("keydown",e=>{
   e.preventDefault();
   handleChar(e.key.toLowerCase());
 });
-function handleChar(ch){
-  if(matcher.input(ch)){
-    correct++; combo++; maxCombo=Math.max(maxCombo,combo);
-    score+=10+Math.min(20,Math.floor(combo/10)*2);
-keySound(combo);
-    if(combo>0&&combo%50===0){ $("combo").textContent=combo+" コンボ！流れ星が流れた"; spawnMeteor(); }
-    else if(combo>=20) $("combo").textContent=combo+" コンボ";
-    if(matcher.done){ sentencesDone++; score+=50; clearSound(); celebrateClear(); nextSentence(); }
-    else render();
-  }else{
-    miss++; combo=0; missSound(); $("combo").textContent="";
-    const r=$("roma"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
-  }
+function onCorrect(){
+  correct++; combo++; maxCombo=Math.max(maxCombo,combo);
+  score+=10+Math.min(20,Math.floor(combo/10)*2);
+  keySound(combo);
+  if(combo>0&&combo%50===0){ $("combo").textContent=combo+" コンボ！流れ星が流れた"; spawnMeteor(); }
+  else if(combo>=20) $("combo").textContent=combo+" コンボ";
+  if(matcher.done){ sentencesDone++; score+=50; clearSound(); celebrateClear(); nextSentence(); }
+  else render();
   updateHud(DURATION-(performance.now()-startAt)/1000);
 }
-/* スマホ: ソフトウェアキーボードの入力を1文字ずつ判定へ流す */
+function onMiss(){
+  miss++; combo=0; missSound(); $("combo").textContent="";
+  const r=$("roma"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
+  updateHud(DURATION-(performance.now()-startAt)/1000);
+}
+function handleChar(ch){
+  if(matcher.input(ch)) onCorrect(); else onMiss();
+}
+/* スマホ: フリックかな入力。入力欄の値の差分から追加・置換・削除を判定へ流す。
+   変換中（composition）でも値を読んで判定するので、変換確定を待たずに進む。
+   濁点・小文字キーは末尾1文字の置換として届くため modify に回す。 */
+function applyJudgeEvent(ev){
+  if(ev==="correct") onCorrect();
+  else if(ev==="miss") onMiss();
+}
+$("mobile-input").addEventListener("compositionstart",()=>{ mobileComposing=true; });
+$("mobile-input").addEventListener("compositionend",e=>{
+  mobileComposing=false;
+  if(!playing||!IS_TOUCH) return;
+  /* pending（濁点待ち等）が残っている間は入力欄を消さない。
+     次の置換・追加で判定が確定する。なければ空に戻して肥大化を防ぐ */
+  if(!matcher.pending){ e.target.value=""; prevMobileValue=""; }
+});
 $("mobile-input").addEventListener("input",e=>{
-  const v=e.target.value; e.target.value="";
-  if(!playing) return;
-  for(const c of v){ if(c.length===1) handleChar(c.toLowerCase()); if(!playing) break; }
+  const v=e.target.value;
+  if(!playing||!IS_TOUCH){ prevMobileValue=v; return; }
+  let cp=0; while(cp<prevMobileValue.length&&cp<v.length&&prevMobileValue[cp]===v[cp]) cp++;
+  const removed=prevMobileValue.slice(cp), added=v.slice(cp);
+  prevMobileValue=v;
+  if(removed.length===1&&added.length===1&&cp===v.length-1){
+    /* 末尾1文字の置換: 濁点・半濁点・小文字キー */
+    const c=normalizeKana(added);
+    if(isJudgeKana(c)) applyJudgeEvent(matcher.modify(c));
+    else matcher.cancelPending();
+    return;
+  }
+  if(removed.length>0&&added.length===0){
+    /* 削除: pendingの文字が消えたら保留を取り消す（ミスにしない） */
+    if(matcher.pending&&removed.endsWith(matcher.pending)) matcher.cancelPending();
+    return;
+  }
+  if(removed.length>0&&matcher.pending&&removed.includes(matcher.pending)){
+    /* 漢字変換などで置き換わった分は判定しない。pendingが巻き込まれたら取り消す */
+    matcher.cancelPending();
+  }
+  for(const raw of added){
+    if(!playing) break;
+    const c=normalizeKana(raw);
+    if(!isJudgeKana(c)) continue; /* 漢字・英字・記号は無視 */
+    if(matcher.pending) applyJudgeEvent(matcher.finalizePending());
+    if(!playing) break;
+    applyJudgeEvent(matcher.append(c));
+  }
+  /* 変換中でなければ入力欄を空に戻して肥大化を防ぐ */
+  if(!mobileComposing&&!matcher.pending){ e.target.value=""; prevMobileValue=""; }
 });
 /* プレイ中に画面タップでキーボードを出し直す */
 $("game").addEventListener("click",()=>{
@@ -1076,7 +1166,8 @@ if(IS_TOUCH){
   document.body.classList.add("touch");
   $("start").textContent="スタート";
   $("retry").textContent="もう一度";
-  $("howto").innerHTML="スマホでも遊べます。スタートするとキーボードが出るので、英字（ローマ字）入力で打ってください。<br>「ん」は文脈で n 1回でも nn でも、「っ」は子音を重ねても xtu でも受理します。ランキングはスマホ専用に記録されます。";
+  $("kana").textContent="フリックでかなをそのまま打とう";
+  $("howto").innerHTML="スマホでも遊べます。スタートするとキーボードが出るので、日本語フリック入力で表示のかなをそのまま打ってください。<br>濁点・半濁点・小さい文字は「゛゜小」キーで付けられます。ランキングはスマホ専用に記録されます。";
 }
 
 
